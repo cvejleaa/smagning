@@ -101,6 +101,7 @@ kun skjult i klienten.
 
 Manuelt deploy fra en maskine med repoet er stadig muligt:
 `npm install && npx firebase login && npm run deploy`.
+Claude-sessioner er spærret fra det af `tools/hook-farlige.mjs` (se CLAUDE.md, "Selen") – kun når brugeren har bedt om netop den udrulning.
 
 ### Domænet smagning.vejleaa.dk
 
@@ -145,6 +146,7 @@ npm install
 npx playwright install chromium   # eller sæt CHROME_PATH
 npm run emulators                 # Auth + Firestore + Hosting på localhost
 npm run test:e2e                  # i et andet vindue
+npm test                          # unit-tests (hook-testen; kræver Node 22)
 ```
 
 Appen bruger automatisk emulatorerne, når den åbnes fra `localhost` /

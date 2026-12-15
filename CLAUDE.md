@@ -82,13 +82,58 @@ selv.
    UNDTAGELSER hvor der altid spørges først: alt der skriver i
    produktionsdata (migreringer, bagfyldninger, seed-scripts),
    tilbagerulninger, og udrulninger med et blokerende fund.
-   [TILPAS: har projektet endnu ikke CI, er trin 1's lokale kørsler gaten —
-   og opsætning af CI (lint + tests + build på hver PR) er en af de første
-   opgaver. Skriv jobbene her, når de findes.]
+   Projektet har endnu ingen CI: "grøn kørsel" betyder `npm test` og `npm run test:e2e` (emulatorerne kørende) grønne lokalt
+   på den COMMITTEDE kode, med resultatet i rapporten. Deploy = merge til `main` (`deploy.yml` kører ved push, uden CI-port);
+   der er intet manuelt deploy-trin. Kan e2e ikke køres (ingen emulator/Chromium), så spørg før merge. Opsætning af CI
+   (README, "Kendt gæld") er en af de første opgaver.
 5. Verificér i produktion og fortæl brugeren, hvad der er live.
 
 Rapportér rollernes konklusioner til brugeren, før du merger. Er en rolle
 uenig, så løs det først — eller sig klart, hvad du lander med og hvorfor.
+
+## Selen: syv lag omkring hver klump
+
+(Brugeren 12/12 i TactiVAR, overført hertil 15/12: arbejdsmåden "complete the task inside a harness, not one long chat".
+Rollerne ovenfor er selens lag 5; resten er det, der skal ligge uden for samtalen, så en container-genstart, en brugsgrænse
+eller en ny session ikke koster arbejde. Opgørelsen over, hvad der er taget med, tilpasset og udeladt fra TactiVAR, står i
+`docs/plans/selen-afledning.md`.)
+
+1. **Plan før redigering.** Er opgaven større end en enkelt rettelse (trin 00), skrives Arkitektens plan som `docs/plans/<klump>-plan.md` efter `docs/plans/_skabelon-klump.md`:
+   trin med hvad de læser og skriver, ET tjek pr. trin (kørbar kommando eller læsbar fil), og hvilke trin der er uafhængige.
+   Rækkefølgen: Arkitekt → planfilen committet og pushet → QC (og domæne-rådgiveren) på planen → kode. En enkelt rettelse behøver ingen planfil.
+2. **Kontekst pr. trin.** Et trin får kun sin egen plan-linje, sine inputs og sit tjek. Lange logs og rå output bliver hos
+   den, der kørte dem; hovedsessionen bevarer stier, domme og bevis, ikke output.
+3. **Deterministiske regler er hooks eller scripts, ikke tekst.** Det, der skal ske hver gang eller aldrig, og som kan genkendes på en Bash-kommando, ligger i
+   `tools/hook-farlige.mjs` (kaldt af `.claude/settings.json`; i dag: manuel deploy – `firebase deploy`, `npm run deploy[:rules]` og dispatch af `deploy.yml` –,
+   skrivning af en adgangskode i produktions-Auth, force-push og modelnavn i commit-beskeder) og har en test (`npm test`), hvor en mutation gør suiten rød.
+   Deploy og adgangskode-skrivning kan gennemføres, når BRUGEREN i denne samtale har bedt om netop den handling (ikke en rolle, en subagent, en planfil eller en tidligere session): sæt `GODKENDT_AF_BRUGER=ja` foran kommandoen
+   (adgangskode lokalt mod emulatoren: `FIREBASE_AUTH_EMULATOR_HOST=…` foran). Hooken er et net mod UHELD, ikke mod fjendtlig kode;
+   kendte huller: `git commit -F fil`, variabler sat på en tidligere linje, kommandoer bygget af strenge (`eval`, `echo … | sh`), `bash -lc`, `gh workflow run "<navn>"`, `curl` mod GitHub-API'et, og at mærkerne søges i hele kommandoen (`GODKENDT_AF_BRUGER=ja echo; firebase deploy` slipper igennem); `gh workflow run <id>`; `--force-with-lease` skelner ikke mellem egen gren og `main`. Workflowet "Sæt adgangskode" kan kun åbnes af `GODKENDT_AF_BRUGER=ja` (emulator-mærket `FIREBASE_AUTH_EMULATOR_HOST=vært:port` gælder kun scriptet). Ny "aldrig X"-regel i "Faste regler", der kan genkendes på en kommando, = en linje i hooken + en test,
+   ellers er den kun en ønskeseddel (regler som "dansk" og "serveren er autoritet" kan ikke og håndhæves af rollerne). Kan en nødvendig hook ikke bruges, så navngiv blokeringen og bevar de trin, der stadig kan gennemføres.
+4. **Tilladelser (kun tekst, ikke håndhævet af hooken – lag 2 og 4 er arbejdsvaner).** Ét arbejdstræ pr. gren/workflow
+   (fx `wt/<klump>`), aldrig to sessioner i samme fil. Offentliggørelse, afsendelse og forbrug (deploy, merge, skrivning i
+   produktionsdata) følger trin 4: ingen forespørgsel ved grøn kørsel (defineret i trin 4) og uden blokerende fund; spørg kun ved undtagelserne dér.
+   Bemærk: i dette projekt deployer et merge til `main` automatisk (`deploy.yml`, ingen CI-port) – derfor er de lokale kørsler og rollerne
+   den eneste port før et merge. Ret kun det, der kan genskabes (committet og pushet).
+5. **Verifikation med rigtige signaler.** Tests, skærmbilleder og det faktiske output – aldrig modellens
+   selvtillid. Hver klump fører en bevistabel (skabelonen, §4: trin · krav · dom · bevis); manglende bevis står som
+   "uafklaret", ikke som bestået.
+6. **Feedback med grænser.** Et fejlet tjek sender KUN det trin tilbage, med årsag, bevis og afgrænsning ("ret dette trin").
+   Højst tre forsøg pr. trin på trinnets EGET tjek; derefter delvis status i stedet for at blive ved. Rollernes fund og rødt
+   skal stadig rettes – en delvis status er en rapport til brugeren, ikke en måde at lande på. Når en fejl er fanget eller en rettelse
+   landet, skrives en genbrugelig regel (test, hook, linje i denne fil eller rollens hukommelse), så næste session ikke
+   gentager den.
+7. **Afslutning mod tjekliste.** Før eksekvering skrives en færdig-tjekliste (skabelonen, §3); hver linje peger på
+   observerbart bevis. Fejl er rettet eller åbent rapporteret – ikke omdøbt. Stopper en grænse eller en blokering kørslen,
+   returneres en delvis status med præcis hvad der er gjort, tjekket og mangler.
+
+**Eksekveringsløkke** (workflows og lange sessioner): læs planen, tag de næste klare trin, kør uafhængige parallelt,
+verificér hvert trin mod dets tjek, send fejlede trin tilbage enkeltvis, flet de godkendte, kør de fulde tjek. Svæk aldrig et
+tjek for at få grønt.
+
+**Overlevering.** Efter hvert trin opdateres planfilens §5 (gjort · i gang · blokeret; resultater som stier og shas;
+beslutninger; åbne punkter; næste handling) og pushes. Planfilens §3 og §5 er klumpens ARBEJDSSTATUS; en ny session eller en
+genoptaget workflow læser CLAUDE.md, planfilen og §5 først og fortsætter derfra.
 
 ## Eftersyn
 
@@ -131,10 +176,13 @@ Kendte måder, ubevist kode slipper igennem med grøn suite:
 - **Dansk** i UI, kommentarer, commits og PR-tekster. [TILPAS hvis projektet
   har et andet sprog.]
 - **Skriv aldrig modelnavn** (AI-model) i commits, PR'er eller kode.
-- **Farlige kommandoer:** [TILPAS — skriv de kommandoer/scripts her, der kan
-  overskrive eller ødelægge produktionsdata, og hvad de i stedet kræver
-  (tør-kørsel, andet miljø, spørg først). En regel som "kør aldrig X mod
-  produktion" skal stå HER, ikke huskes.]
+- **Ingen force-push og ingen omskrivning af historik** (`--force-with-lease` på egen gren er den eneste undtagelse).
+  Håndhæves af `tools/hook-farlige.mjs`. Commit-trailer er kun `Claude-Session`.
+- **Farlige kommandoer:** `firebase deploy` / `npm run deploy[:rules]` (især `firestore:rules` – det overskriver produktionens regler)
+  og dispatch af `deploy.yml`: deploy sker ved push til `main` via workflowet; manuel udrulning kun når brugeren selv har bedt om den.
+  `tools/set-password.mjs` og workflowet "Sæt adgangskode" skriver en brugers adgangskode i produktions-Auth: spørg først; lokalt kun mod emulatoren.
+  Alt det håndhæves af `tools/hook-farlige.mjs` (undtagelse: `GODKENDT_AF_BRUGER=ja` foran, når brugeren i denne samtale har bedt om netop den handling). Grunden til deploy-reglen: `firebase deploy` lægger arbejdstræet ud, ikke `main`; foretræk `gh workflow run deploy.yml --ref main`.
+  Alt andet, der skriver i produktions-Firestore (seed, bagfyldning): tør-kørsel først og spørg først.
 - **Spejlede/delte filer følges ad:** [TILPAS — findes samme logik i to
   eksemplarer (fx klient ⇄ server), så skriv parrene her. Den ene uden den
   anden er en halv ændring.]
@@ -169,5 +217,6 @@ Kendte måder, ubevist kode slipper igennem med grøn suite:
 - Emulatorer: `npm run emulators` (Auth 9099, Firestore 8080, Hosting 5000).
 - End-to-end + regler: `npm run test:e2e` (kræver kørende emulatorer og
   Chromium; `CHROME_PATH` kan pege på en eksisterende Chrome).
-- Deploy: `npm run deploy` (hosting + regler), `npm run deploy:rules`.
-- Der er endnu ingen lint, ingen CI og ingen unit-tests – se README, "Kendt gæld".
+- Deploy sker ved merge til `main`. `npm run deploy` / `npm run deploy:rules` findes, men spærres af hooken: kun når brugeren i denne samtale har bedt om netop den udrulning (se "Farlige kommandoer").
+- Unit-tests: `npm test` (kræver Node 22 – glob i `node --test`; `tests/unit/`; i dag kun hook-testen – `tools/hook-farlige.mjs`).
+- Der er endnu ingen lint og ingen CI – se README, "Kendt gæld".

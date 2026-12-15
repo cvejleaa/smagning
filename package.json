@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "emulators": "firebase emulators:start --only auth,firestore,hosting",
+    "test": "node --test \"tests/unit/**/*.test.mjs\"",
     "test:e2e": "node tests/e2e.mjs",
     "deploy": "firebase deploy",
     "deploy:rules": "firebase deploy --only firestore:rules"
@@ -13,5 +14,8 @@
     "firebase": "10.12.0",
     "firebase-tools": "^13.35.1",
     "playwright-core": "^1.55.0"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
