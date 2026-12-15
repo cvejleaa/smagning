@@ -1,8 +1,9 @@
 // Hooken tools/hook-farlige.mjs afviser de kommandoer, CLAUDE.md kalder farlige – og lader de tilladte køre.
 // Afledt af TactiVAR (PR 774); opgørelsen står i docs/plans/selen-afledning.md.
-// Mutationer, der skal give rødt: fjern en regel fra REGLER · gør START ikke-forankret (så rammer `echo 'firebase deploy'`) ·
+// Mutationer, der skal give rødt: fjern en regel fra REGLER ·
 // fjern GODKENDT-mærket (så kan brugerens egen udrulning ikke gennemføres) · fjern emulator-undtagelsen på set-password ·
-// fjern `(?!-with-lease)` · fjern `(?:^|\s)` foran mærket (så passerer `XGODKENDT_AF_BRUGER=ja`).
+// fjern `(?!-with-lease)` · fjern `(?:^|\s)` foran mærket (så passerer `XGODKENDT_AF_BRUGER=ja`) · gør mærket uden `\s` til sidst (så passerer `…=jax`) ·
+// giv set-password.yml emulator-mærket (så passerer workflow-dispatch med FIREBASE_AUTH_EMULATOR_HOST) · gør START uforankret (så rammes `echo firebase deploy`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -43,8 +44,27 @@ const BLOK = [
   ['node tools/set-password.mjs bo@test.dk nykode123', 'sæt adgangskode i produktion'],
   ['cd x && node ./tools/set-password.mjs bo@test.dk nykode123', 'sæt adgangskode i produktion'],
   ['FIREBASE_AUTH_EMULATOR_HOST= node tools/set-password.mjs bo@test.dk nykode123', 'sæt adgangskode i produktion'],
-  ['gh workflow run set-password.yml -f email=bo@test.dk', 'sæt adgangskode i produktion'],
-  ['gh api -X POST repos/cvejleaa/smagning/actions/workflows/set-password.yml/dispatches -f ref=main', 'sæt adgangskode i produktion'],
+  ['gh workflow run set-password.yml -f email=bo@test.dk', 'dispatch af set-password.yml'],
+  ['gh api -X POST repos/cvejleaa/smagning/actions/workflows/set-password.yml/dispatches -f ref=main', 'dispatch af set-password.yml'],
+  // emulator-mærket gælder IKKE workflowet (det kører altid i produktion) – TM-fund
+  ['FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 gh workflow run set-password.yml -f email=a -f password=b', 'dispatch af set-password.yml'],
+  ['FIREBASE_AUTH_EMULATOR_HOST=1 gh api -X POST repos/x/y/actions/workflows/set-password.yml/dispatches -f ref=main', 'dispatch af set-password.yml'],
+  ['gh --repo cvejleaa/smagning workflow run deploy.yml', 'dispatch af deploy.yml'],
+  ['GODKENDT_AF_BRUGER=jax firebase deploy', 'manuel deploy'],
+  ['XFIREBASE_AUTH_EMULATOR_HOST=1 node tools/set-password.mjs a b', 'sæt adgangskode i produktion'],
+  ['node --no-warnings tools/set-password.mjs a b', 'sæt adgangskode i produktion'],
+  ['node --env-file=.env tools/set-password.mjs a b', 'sæt adgangskode i produktion'],
+  ['node "tools/set-password.mjs" a b', 'sæt adgangskode i produktion'],
+  ['cd tools && node set-password.mjs a b', 'sæt adgangskode i produktion'],
+  ['npm --silent run deploy', 'npm run deploy'],
+  ['npm -s run deploy', 'npm run deploy'],
+  ['npm run -s deploy', 'npm run deploy'],
+  ['npm run --silent deploy:rules', 'npm run deploy'],
+  ['npm -w x run deploy', 'npm run deploy'],
+  ['npm --prefix=. run deploy', 'npm run deploy'],
+  ['git commit -m "x" && echo ok\ngit commit -m "Claude 4 Sonnet 5.5"', 'modelnavn i commit'],
+  ['git commit -m "bygget med Claude Sonnet"', 'modelnavn i commit'],
+  ['git commit -m "ret\n\nCo-Authored-By: claude-sonnet-5-5 <a@b.c>"', 'modelnavn i commit'],
   ['git push --force origin x', 'force-push'],
   ['git push -f origin x', 'force-push'],
   ['git push origin +x', 'force-push'],
@@ -78,7 +98,12 @@ const TILLAD = [
   'cat > x.md <<\'EOF\'\nnpm run deploy\nfirebase deploy\nnode tools/set-password.mjs a b\nEOF',
   "echo 'firebase deploy er forbudt' > /tmp/x",
   'gh api -X POST repos/cvejleaa/smagning/pulls -f title="npm run deploy-regel" -f body="Se deploy.yml/dispatches og set-password.yml"',
-  'gh workflow run set-password-test.yml',
+  'gh workflow run my-set-password.yml',
+  'gh workflow run my-deploy.yml',
+  // ucitat omtale af ordene er ikke en kommando (START er forankret – mutationen "START uforankret" gør disse røde)
+  'echo firebase deploy', 'grep firebase deploy README.md', 'cat README.md | grep npm run deploy', 'echo node tools/set-password.mjs',
+  'git commit -m "Opus 12 Years i smagsnoter"', 'git commit -m "Haiku 4 test og Sonnet 5 i fixture"',
+  'git commit -m "ren besked" && gh pr create --body "Claude Sonnet 5.5"', 'git commit -m x; echo Sonnet 5.5',
   '',
 ];
 

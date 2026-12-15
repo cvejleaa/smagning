@@ -107,7 +107,7 @@ eller en ny session ikke koster arbejde. Opgørelsen over, hvad der er taget med
    skrivning af en adgangskode i produktions-Auth, force-push og modelnavn i commit-beskeder) og har en test (`npm test`), hvor en mutation gør suiten rød.
    Deploy og adgangskode-skrivning kan gennemføres, når brugeren selv har bedt om det: sæt `GODKENDT_AF_BRUGER=ja` foran kommandoen
    (adgangskode lokalt mod emulatoren: `FIREBASE_AUTH_EMULATOR_HOST=…` foran). Hooken er et net mod UHELD, ikke mod fjendtlig kode;
-   kendte huller: `git commit -F fil`, variabler sat på en tidligere linje. Ny "aldrig X"-regel i "Faste regler", der kan genkendes på en kommando, = en linje i hooken + en test,
+   kendte huller: `git commit -F fil`, variabler sat på en tidligere linje, kommandoer bygget af strenge (`eval`, `echo … | sh`), `bash -lc`, `gh workflow run "<navn>"`, `curl` mod GitHub-API'et, og at mærkerne søges i hele kommandoen (`GODKENDT_AF_BRUGER=ja echo; firebase deploy` slipper igennem); workflowet "Sæt adgangskode" kan kun åbnes af `GODKENDT_AF_BRUGER=ja` (emulator-mærket gælder scriptet). Ny "aldrig X"-regel i "Faste regler", der kan genkendes på en kommando, = en linje i hooken + en test,
    ellers er den kun en ønskeseddel (regler som "dansk" og "serveren er autoritet" kan ikke og håndhæves af rollerne).
 4. **Tilladelser (kun tekst, ikke håndhævet af hooken – lag 2 og 4 er arbejdsvaner).** Ét arbejdstræ pr. gren/workflow
    (fx `wt/<klump>`), aldrig to sessioner i samme fil. Offentliggørelse, afsendelse og forbrug (deploy, merge, skrivning i
@@ -217,5 +217,5 @@ Kendte måder, ubevist kode slipper igennem med grøn suite:
 - End-to-end + regler: `npm run test:e2e` (kræver kørende emulatorer og
   Chromium; `CHROME_PATH` kan pege på en eksisterende Chrome).
 - Deploy: `npm run deploy` (hosting + regler), `npm run deploy:rules`.
-- Unit-tests: `npm test` (`tests/unit/`; i dag kun hook-testen – `tools/hook-farlige.mjs`).
+- Unit-tests: `npm test` (kræver Node 22 – glob i `node --test`; `tests/unit/`; i dag kun hook-testen – `tools/hook-farlige.mjs`).
 - Der er endnu ingen lint og ingen CI – se README, "Kendt gæld".

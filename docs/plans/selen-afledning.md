@@ -24,3 +24,5 @@ Reglen "En afledning er først færdig med en opgørelse" (CLAUDE.md, Faste regl
 | Deploy-vagt, CI-scope/Bevis, kladde-regler, `tools/ci-*.mjs` | udeladt | Findes ikke i smagning. |
 
 Åbent (ikke en del af Selen): "Spejlede/delte filer" og de øvrige `[TILPAS]` i CLAUDE.md og `.claude/agents/` er stadig ikke udfyldt (README, "Kendt gæld").
+
+Test Manager 15/12 (58 mutanter): emulator-mærket åbnede også workflow-dispatch (rettet: egen regel `dispatch af set-password.yml`), mærke-mutanterne `…=jax` og `X…EMULATOR_HOST` er dræbt med tests, `START` uforankret er nu rød, npm-/node-flag og `--repo` er dækket, og model-reglen rammer kun selve commit-kommandoen og kun versionsform (`Sonnet 5.5`). Resten af bypasses er kendte huller (CLAUDE.md, "Selen" lag 3).
