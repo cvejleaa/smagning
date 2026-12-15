@@ -1,6 +1,6 @@
 # <klump> – <titel>  (skabelon: kopiér til docs/plans/<klump>-plan.md)
 
-Selens lag 1, 5 og 7 (CLAUDE.md, "Selen"). §3 og §5 er klumpens ARBEJDSSTATUS – opgavernes status står i issues/PR'er, ikke her. Ét dokument pr. klump, committet og pushet efter hvert trin, så en ny
+Selens lag 1, 5 og 7 (CLAUDE.md, "Selen"). §3 og §5 er klumpens ARBEJDSSTATUS – opgavernes status står i PR'en, ikke her. Ét dokument pr. klump, committet og pushet efter hvert trin, så en ny
 session – eller en workflow efter en container-genstart – kan tage over uden at gætte.
 
 ## 1. Mål og aftalt grænse

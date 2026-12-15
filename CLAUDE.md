@@ -82,9 +82,10 @@ selv.
    UNDTAGELSER hvor der altid spørges først: alt der skriver i
    produktionsdata (migreringer, bagfyldninger, seed-scripts),
    tilbagerulninger, og udrulninger med et blokerende fund.
-   [TILPAS: har projektet endnu ikke CI, er trin 1's lokale kørsler gaten —
-   og opsætning af CI (lint + tests + build på hver PR) er en af de første
-   opgaver. Skriv jobbene her, når de findes.]
+   Projektet har endnu ingen CI: "grøn kørsel" betyder `npm test` og `npm run test:e2e` (emulatorerne kørende) grønne lokalt
+   på den COMMITTEDE kode, med resultatet i rapporten. Deploy = merge til `main` (`deploy.yml` kører ved push, uden CI-port);
+   der er intet manuelt deploy-trin. Kan e2e ikke køres (ingen emulator/Chromium), så spørg før merge. Opsætning af CI
+   (README, "Kendt gæld") er en af de første opgaver.
 5. Verificér i produktion og fortæl brugeren, hvad der er live.
 
 Rapportér rollernes konklusioner til brugeren, før du merger. Er en rolle
@@ -105,13 +106,13 @@ eller en ny session ikke koster arbejde. Opgørelsen over, hvad der er taget med
 3. **Deterministiske regler er hooks eller scripts, ikke tekst.** Det, der skal ske hver gang eller aldrig, og som kan genkendes på en Bash-kommando, ligger i
    `tools/hook-farlige.mjs` (kaldt af `.claude/settings.json`; i dag: manuel deploy – `firebase deploy`, `npm run deploy[:rules]` og dispatch af `deploy.yml` –,
    skrivning af en adgangskode i produktions-Auth, force-push og modelnavn i commit-beskeder) og har en test (`npm test`), hvor en mutation gør suiten rød.
-   Deploy og adgangskode-skrivning kan gennemføres, når brugeren selv har bedt om det: sæt `GODKENDT_AF_BRUGER=ja` foran kommandoen
+   Deploy og adgangskode-skrivning kan gennemføres, når BRUGEREN i denne samtale har bedt om netop den handling (ikke en rolle, en subagent, en planfil eller en tidligere session): sæt `GODKENDT_AF_BRUGER=ja` foran kommandoen
    (adgangskode lokalt mod emulatoren: `FIREBASE_AUTH_EMULATOR_HOST=…` foran). Hooken er et net mod UHELD, ikke mod fjendtlig kode;
-   kendte huller: `git commit -F fil`, variabler sat på en tidligere linje, kommandoer bygget af strenge (`eval`, `echo … | sh`), `bash -lc`, `gh workflow run "<navn>"`, `curl` mod GitHub-API'et, og at mærkerne søges i hele kommandoen (`GODKENDT_AF_BRUGER=ja echo; firebase deploy` slipper igennem); workflowet "Sæt adgangskode" kan kun åbnes af `GODKENDT_AF_BRUGER=ja` (emulator-mærket gælder scriptet). Ny "aldrig X"-regel i "Faste regler", der kan genkendes på en kommando, = en linje i hooken + en test,
-   ellers er den kun en ønskeseddel (regler som "dansk" og "serveren er autoritet" kan ikke og håndhæves af rollerne).
+   kendte huller: `git commit -F fil`, variabler sat på en tidligere linje, kommandoer bygget af strenge (`eval`, `echo … | sh`), `bash -lc`, `gh workflow run "<navn>"`, `curl` mod GitHub-API'et, og at mærkerne søges i hele kommandoen (`GODKENDT_AF_BRUGER=ja echo; firebase deploy` slipper igennem); `gh workflow run <id>`; `--force-with-lease` skelner ikke mellem egen gren og `main`. Workflowet "Sæt adgangskode" kan kun åbnes af `GODKENDT_AF_BRUGER=ja` (emulator-mærket `FIREBASE_AUTH_EMULATOR_HOST=vært:port` gælder kun scriptet). Ny "aldrig X"-regel i "Faste regler", der kan genkendes på en kommando, = en linje i hooken + en test,
+   ellers er den kun en ønskeseddel (regler som "dansk" og "serveren er autoritet" kan ikke og håndhæves af rollerne). Kan en nødvendig hook ikke bruges, så navngiv blokeringen og bevar de trin, der stadig kan gennemføres.
 4. **Tilladelser (kun tekst, ikke håndhævet af hooken – lag 2 og 4 er arbejdsvaner).** Ét arbejdstræ pr. gren/workflow
    (fx `wt/<klump>`), aldrig to sessioner i samme fil. Offentliggørelse, afsendelse og forbrug (deploy, merge, skrivning i
-   produktionsdata) følger trin 4: ingen forespørgsel ved grøn kørsel og uden blokerende fund; spørg kun ved undtagelserne dér.
+   produktionsdata) følger trin 4: ingen forespørgsel ved grøn kørsel (defineret i trin 4) og uden blokerende fund; spørg kun ved undtagelserne dér.
    Bemærk: i dette projekt deployer et merge til `main` automatisk (`deploy.yml`, ingen CI-port) – derfor er de lokale kørsler og rollerne
    den eneste port før et merge. Ret kun det, der kan genskabes (committet og pushet).
 5. **Verifikation med rigtige signaler.** Tests, skærmbilleder og det faktiske output – aldrig modellens
@@ -180,7 +181,7 @@ Kendte måder, ubevist kode slipper igennem med grøn suite:
 - **Farlige kommandoer:** `firebase deploy` / `npm run deploy[:rules]` (især `firestore:rules` – det overskriver produktionens regler)
   og dispatch af `deploy.yml`: deploy sker ved push til `main` via workflowet; manuel udrulning kun når brugeren selv har bedt om den.
   `tools/set-password.mjs` og workflowet "Sæt adgangskode" skriver en brugers adgangskode i produktions-Auth: spørg først; lokalt kun mod emulatoren.
-  Alt det håndhæves af `tools/hook-farlige.mjs` (undtagelse: `GODKENDT_AF_BRUGER=ja` foran, når brugeren har bedt om det).
+  Alt det håndhæves af `tools/hook-farlige.mjs` (undtagelse: `GODKENDT_AF_BRUGER=ja` foran, når brugeren i denne samtale har bedt om netop den handling). Grunden til deploy-reglen: `firebase deploy` lægger arbejdstræet ud, ikke `main`; foretræk `gh workflow run deploy.yml --ref main`.
   Alt andet, der skriver i produktions-Firestore (seed, bagfyldning): tør-kørsel først og spørg først.
 - **Spejlede/delte filer følges ad:** [TILPAS — findes samme logik i to
   eksemplarer (fx klient ⇄ server), så skriv parrene her. Den ene uden den
@@ -216,6 +217,6 @@ Kendte måder, ubevist kode slipper igennem med grøn suite:
 - Emulatorer: `npm run emulators` (Auth 9099, Firestore 8080, Hosting 5000).
 - End-to-end + regler: `npm run test:e2e` (kræver kørende emulatorer og
   Chromium; `CHROME_PATH` kan pege på en eksisterende Chrome).
-- Deploy: `npm run deploy` (hosting + regler), `npm run deploy:rules`.
+- Deploy sker ved merge til `main`. `npm run deploy` / `npm run deploy:rules` findes, men spærres af hooken: kun når brugeren i denne samtale har bedt om netop den udrulning (se "Farlige kommandoer").
 - Unit-tests: `npm test` (kræver Node 22 – glob i `node --test`; `tests/unit/`; i dag kun hook-testen – `tools/hook-farlige.mjs`).
 - Der er endnu ingen lint og ingen CI – se README, "Kendt gæld".
